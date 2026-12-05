@@ -51,7 +51,7 @@ simulator:
 connect:
   image:
     repository: ghcr.io/trak-r/connect
-    tag: "355e337a0bd5614bc3f4b9a6bf565ac2fbf0b6ba"
+    tag: "2f5273ff22ec46f47578c61c1a57b2aea24a2e31"
   adsb:
     enabled: false
 
