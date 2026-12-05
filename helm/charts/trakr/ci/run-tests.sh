@@ -230,6 +230,7 @@ for needle in (
     '- name: DEBUG\n              value: "false"',
     '- name: LOG_FILE\n              value: ""',
     'value: "[\\"*\\"]"',
+    '- name: KAFKA_BOOTSTRAP_SERVERS\n              value: "trakr-redpanda:9093"',
     "name: trakr-ghcr",
 ):
     if needle not in deploy:
@@ -251,6 +252,26 @@ for needle in (
         sys.exit(f"migrate init container missing {needle!r}")
 if "command:" in api:
     sys.exit("api container overrides the image command")
+worker = document("Deployment", "trakr-stream-processing")
+for needle in (
+    'image: "ghcr.io/trak-r/api:abc123"',
+    "app.kubernetes.io/component: stream-processing",
+    "- trakr-stream-processing",
+    '- name: KAFKA_BOOTSTRAP_SERVERS\n              value: "trakr-redpanda:9093"',
+    "readOnlyRootFilesystem: true",
+    "runAsUser: 65532",
+    "mountPath: /tmp",
+    "name: migrate",
+):
+    if needle not in worker:
+        sys.exit(f"stream processing deployment missing {needle!r}")
+_, _, worker_container = worker.partition("\n      containers:\n")
+if "- trakr-stream-processing" not in worker_container:
+    sys.exit("stream processing container is missing its command")
+if "path: /health" in worker or "containerPort:" in worker:
+    sys.exit("stream processing exposes HTTP")
+if any("kind: Service" in doc and "\n  name: trakr-stream-processing\n" in doc for doc in docs):
+    sys.exit("stream processing rendered a Service")
 if any("trakr-redis" in doc or "\n  name: redis\n" in doc for doc in docs):
     sys.exit("redis rendered with the api")
 if "port: 80" not in service or "targetPort: http" not in service:
@@ -260,6 +281,35 @@ if "SECRET_KEY:" not in secret:
 if any("kind: Ingress" in doc and "\n  name: trakr-api\n" in doc for doc in docs):
     sys.exit("api ingress rendered while disabled")
 print("api render assertions passed")
+PY
+
+echo "==> stream processing can be disabled"
+cat >"${work}/api-no-stream.yaml" <<'EOF'
+components:
+  api: true
+api:
+  image:
+    repository: ghcr.io/trak-r/api
+    tag: abc123
+  streamProcessing:
+    enabled: false
+EOF
+render trakr "${work}/api-no-stream-render.yaml" --values "${work}/api-no-stream.yaml"
+python3 - "${work}/api-no-stream-render.yaml" <<'PY'
+import sys
+text = open(sys.argv[1]).read()
+docs = text.split("\n---\n")
+if any("\n  name: trakr-stream-processing\n" in doc for doc in docs):
+    sys.exit("stream processing rendered while disabled")
+api = [doc for doc in docs if "kind: Deployment\n" in doc and "\n  name: trakr-api\n" in doc]
+if len(api) != 1:
+    sys.exit(f"expected one api deployment, found {len(api)}")
+if 'value: "trakr-redpanda:9093"' not in api[0]:
+    sys.exit("disabled stream processing dropped the api kafka broker")
+_, _, container = api[0].partition("\n      containers:\n")
+if "command:" in container:
+    sys.exit("api container overrides the image command")
+print("stream processing disable assertion passed")
 PY
 
 echo "==> reject the api without postgres"
@@ -279,6 +329,17 @@ components:
   api: true
 EOF
 expect_fail "api.image.tag is required when components.api is true" --values "${work}/api-no-tag.yaml"
+
+echo "==> reject stream processing without redpanda"
+cat >"${work}/api-no-redpanda.yaml" <<'EOF'
+components:
+  api: true
+  redpanda: false
+api:
+  image:
+    tag: abc123
+EOF
+expect_fail "api.streamProcessing requires components.redpanda" --values "${work}/api-no-redpanda.yaml"
 
 echo "==> provisioning script"
 extract_block "${work}/trakr.yaml" "provision.sh: |" "${work}/provision.sh"

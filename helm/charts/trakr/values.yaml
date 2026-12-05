@@ -64,6 +64,7 @@ components:
   simulator: false
   # TrakR API. image.repository and image.tag are required when this is true.
   # components.postgresql must stay true. The pod sets LOG_FILE empty and logs to stdout.
+  # api.streamProcessing also requires components.redpanda.
   api: true
 
 # Official Redpanda chart. One broker, in-cluster only, TLS off.
@@ -232,6 +233,10 @@ pgadmin:
 # a read-only root filesystem, and an emptyDir at /tmp.
 # Empty secretKey generates one on install and keeps it across upgrades.
 # existingSecret must contain SECRET_KEY.
+# KAFKA_BOOTSTRAP_SERVERS is set on the API and the stream processor.
+# streamProcessing uses the same image and runs trakr-stream-processing.
+# It has no Service. Set enabled false to roll the API without the worker.
+# The worker requires components.redpanda and components.postgresql.
 api:
   replicaCount: 1
   image:
@@ -241,6 +246,8 @@ api:
   auth:
     secretKey: ""
     existingSecret: ""
+  kafka:
+    bootstrapServers: trakr-redpanda:9093
   corsOrigins:
     - "*"
   service:
@@ -257,3 +264,10 @@ api:
   nodeSelector: {}
   tolerations: []
   affinity: {}
+  streamProcessing:
+    enabled: true
+    replicaCount: 1
+    resources: {}
+    nodeSelector: {}
+    tolerations: []
+    affinity: {}

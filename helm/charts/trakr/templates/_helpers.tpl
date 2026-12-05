@@ -116,6 +116,23 @@ app.kubernetes.io/version: {{ .Values.api.image.tag | quote }}
 app.kubernetes.io/managed-by: {{ .Release.Service }}
 {{- end }}
 
+{{- define "trakr.streamProcessing.fullname" -}}
+{{- printf "%s-stream-processing" (include "trakr.fullname" .) | trunc 63 | trimSuffix "-" }}
+{{- end }}
+
+{{- define "trakr.streamProcessing.selectorLabels" -}}
+app.kubernetes.io/name: {{ include "trakr.streamProcessing.fullname" . }}
+app.kubernetes.io/instance: {{ .Release.Name }}
+{{- end }}
+
+{{- define "trakr.streamProcessing.labels" -}}
+helm.sh/chart: {{ include "trakr.chart" . }}
+{{ include "trakr.streamProcessing.selectorLabels" . }}
+app.kubernetes.io/component: stream-processing
+app.kubernetes.io/version: {{ .Values.api.image.tag | quote }}
+app.kubernetes.io/managed-by: {{ .Release.Service }}
+{{- end }}
+
 {{- define "trakr.api.env" -}}
 - name: DB_HOST
   value: {{ include "trakr.postgresql.fullname" . | quote }}
@@ -147,6 +164,8 @@ app.kubernetes.io/managed-by: {{ .Release.Service }}
   value: ""
 - name: CORS_ORIGINS
   value: {{ .Values.api.corsOrigins | toJson | quote }}
+- name: KAFKA_BOOTSTRAP_SERVERS
+  value: {{ required "api.kafka.bootstrapServers is required when components.api is true" .Values.api.kafka.bootstrapServers | quote }}
 {{- end }}
 
 {{- define "trakr.simulator.fullname" -}}
