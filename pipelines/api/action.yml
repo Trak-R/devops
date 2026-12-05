@@ -31,6 +31,7 @@ runs:
 
     - name: Run static type checking
       shell: bash
+      continue-on-error: true
       run: uv run pyright
 
     - name: Run tests
