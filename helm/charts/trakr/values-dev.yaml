@@ -60,7 +60,7 @@ connect:
 api:
   image:
     repository: ghcr.io/trak-r/api
-    tag: "3460ea81002cc0fc64053aa6f145ccda10a9cd3e"
+    tag: "ebae1d8eb6565b106b0a73f1cc8f4efd5c2f823b"
   ingress:
     enabled: true
     className: traefik
