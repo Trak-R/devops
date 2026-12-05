@@ -1,5 +1,6 @@
 # Connect chart 3.2.36 uses appVersion 4.115.1. Keep connect/test.sh on that version.
-FROM docker.redpanda.com/redpandadata/connect:4.115.1
+# Docker Hub serves the same image. docker.redpanda.com returns 429 to GitHub-hosted runners.
+FROM redpandadata/connect:4.115.1
 
 USER root
 COPY adsb.yaml /connect/adsb.yaml
