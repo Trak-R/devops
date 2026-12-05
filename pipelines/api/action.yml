@@ -29,6 +29,10 @@ runs:
       shell: bash
       run: uv sync --frozen --all-packages
 
+    - name: Run static type checking
+      shell: bash
+      run: uv run pyright
+
     - name: Run tests
       shell: bash
       run: uv run pytest
