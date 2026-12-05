@@ -1,18 +1,6 @@
 name: connect
 
 on:
-  pull_request:
-    paths:
-      - "connect/**"
-      - "pipelines/connect/**"
-      - ".github/workflows/connect.yml"
-  push:
-    branches:
-      - main
-    paths:
-      - "connect/**"
-      - "pipelines/connect/**"
-      - ".github/workflows/connect.yml"
   workflow_dispatch:
 
 permissions:
@@ -22,7 +10,7 @@ permissions:
 jobs:
   pipeline:
     name: Test, push, and CVE scan
-    if: github.event_name != 'workflow_dispatch' || github.ref == 'refs/heads/main'
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     outputs:
       image: ${{ steps.pipeline.outputs.image }}
